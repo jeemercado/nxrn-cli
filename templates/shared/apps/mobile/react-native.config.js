@@ -9,6 +9,8 @@ const allDeps = Object.keys({
 
 const dependencies = {};
 for (const dep of allDeps) {
+  // CLI 21 loads React Native as the platform provider, not as a native dependency.
+  if (dep === 'react-native') continue;
   dependencies[dep] = {};
 }
 
