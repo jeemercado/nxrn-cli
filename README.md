@@ -26,7 +26,7 @@ npx nx-react-native-cli@latest create [workspace_name] [bundle_id]
 
 **Options:**
 - `--fresh` - Create without copying template files
-- `--nx-version <version>` - Specify Nx version (default: 21.2.2)
+- `--nx-version <version>` - Specify Nx version (default: 22.7.12)
 - `--package-manager <pm>` - Package manager to use: yarn or npm (default: yarn)
 - `--skip-install` - Skip package install
 - `--skip-configs` - Skip prettier, eslint, and husky configs
