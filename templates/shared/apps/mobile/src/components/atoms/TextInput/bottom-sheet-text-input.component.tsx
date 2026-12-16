@@ -1,12 +1,9 @@
 import { BottomSheetTextInput as RNBottomSheetTextInput } from '@gorhom/bottom-sheet';
 import React, { useState } from 'react';
 import {
-  NativeSyntheticEvent,
   Pressable,
-  TextInput as RNTextInput,
   TextInputProps as RNTextInputProps,
   StyleProp,
-  TextInputFocusEventData,
   TextStyle,
   View,
 } from 'react-native';
@@ -26,7 +23,7 @@ import { DefaultComponentProps } from '@/types/component.type';
 
 export type BottomSheetTextInputProps = DefaultComponentProps &
   RNTextInputProps & {
-    textInputRef?: React.RefObject<RNTextInput>;
+    textInputRef?: React.RefObject<React.ComponentRef<typeof RNBottomSheetTextInput> | null>;
     textStyle?: StyleProp<TextStyle>;
     showClearButton?: boolean;
     onClearButtonPress?: () => void;
@@ -64,7 +61,7 @@ export function BottomSheetTextInput(props: BottomSheetTextInputProps) {
     onClearButtonPress?.();
   }
 
-  function handleOnFocus(e: NativeSyntheticEvent<TextInputFocusEventData>) {
+  function handleOnFocus(e: Parameters<NonNullable<RNTextInputProps['onFocus']>>[0]) {
     setFocused(true);
 
     const shouldShowClearButton = showClearButton && value?.length;
@@ -74,7 +71,7 @@ export function BottomSheetTextInput(props: BottomSheetTextInputProps) {
     onFocus?.(e);
   }
 
-  function handleOnBlur(e: NativeSyntheticEvent<TextInputFocusEventData>) {
+  function handleOnBlur(e: Parameters<NonNullable<RNTextInputProps['onBlur']>>[0]) {
     setFocused(false);
 
     const shouldShowClearButton = showClearButton && value?.length;
@@ -96,7 +93,7 @@ export function BottomSheetTextInput(props: BottomSheetTextInputProps) {
     >
       <RNBottomSheetTextInput
         {...DefaultNameInputProps}
-        ref={textInputRef as unknown as any}
+        ref={textInputRef}
         editable={!isDisabled}
         multiline={multiline}
         placeholder={placeholder}
@@ -104,9 +101,9 @@ export function BottomSheetTextInput(props: BottomSheetTextInputProps) {
         selectionColor={colors.primary[400]}
         style={[defaultInputTextStyle, tw`dark:text-foreground`, textStyle]}
         value={value}
-        onBlur={(e) => handleOnBlur(e as NativeSyntheticEvent<TextInputFocusEventData>)}
+        onBlur={(e) => handleOnBlur(e)}
         onChangeText={handleOnChangeText}
-        onFocus={(e) => handleOnFocus(e as NativeSyntheticEvent<TextInputFocusEventData>)}
+        onFocus={(e) => handleOnFocus(e)}
         {...extraProps}
       />
       {isClearButtonVisible && (

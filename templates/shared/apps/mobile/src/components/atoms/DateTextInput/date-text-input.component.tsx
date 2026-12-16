@@ -26,7 +26,7 @@ type Props = {
   error?: string;
   onChange: (date: Date | undefined) => void;
   onValidationError?: (error: string | undefined) => void;
-  ref?: Ref<TextInput>;
+  ref?: Ref<React.ComponentRef<typeof TextInput>>;
   renderRight?: (date: Date) => ReactNode;
   value: Date | undefined;
 };
@@ -124,7 +124,7 @@ export function DateTextInput(props: Props) {
   const [digits, setDigits] = useState(() => extractDigits(value));
   const [isFocused, setIsFocused] = useState(false);
   const [invalidDateError, setInvalidDateError] = useState<string | undefined>();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (!ref) {
@@ -134,7 +134,7 @@ export function DateTextInput(props: Props) {
     if (typeof ref === 'function') {
       ref(inputRef.current);
     } else {
-      (ref as React.MutableRefObject<TextInput | null>).current = inputRef.current;
+      (ref as React.MutableRefObject<React.ComponentRef<typeof TextInput> | null>).current = inputRef.current;
     }
   }, [ref]);
 

@@ -3,10 +3,10 @@
 import chalk from 'chalk';
 import { execSync } from 'child_process';
 import { program } from 'commander';
-import { existsSync } from 'fs';
+import { cpSync, existsSync, readFileSync } from 'fs';
 import inquirer from 'inquirer';
 import ora from 'ora';
-import { join } from 'path';
+import { join, relative, sep } from 'path';
 import { writeFileSync } from 'fs';
 import {
   addDevDepsToPackageJson,
@@ -17,12 +17,15 @@ import {
   disableNxTui,
   executeCommand,
   executeCommandAsync,
+  getDirName,
   removeDir,
   removeFile,
 } from './utils/index.js';
 
+import { addModernTargets, hasModernTemplate, modernTemplateVersion } from './utils/modern.js';
+
 const version = '3.0.11';
-const defaultNxVersion = '22.7.12';
+const defaultNxVersion = modernTemplateVersion;
 const fallbackTemplateVersion = '21.2.2';
 
 const pmCommands = {
@@ -97,7 +100,8 @@ const runFinalizationSteps = async (workspaceDirectory, mobileDirectory, appName
   }).start();
 
   // Start bundle install early — it only installs gems, doesn't touch the project
-  const bundleReady = executeCommandAsync(mobileDirectory, 'bundle check || bundle install');
+  const isMac = process.platform === 'darwin';
+  const bundleReady = isMac ? executeCommandAsync(mobileDirectory, 'bundle check || bundle install') : Promise.resolve();
 
   const results = await Promise.allSettled([
     // Chain A: iOS-project steps must be sequential (they all modify Xcode project/plist)
@@ -112,11 +116,15 @@ const runFinalizationSteps = async (workspaceDirectory, mobileDirectory, appName
         'npx react-native-bootsplash generate src/assets/images/logo.png --platforms=android,ios --background=ffffff --logo-width=100 --assets-output=src/assets/images/bootsplash --flavor=main',
       );
       // iOS setup needs both bundle install AND the above steps done
-      await bundleReady;
-      await executeCommandAsync(mobileDirectory, 'bundle exec ruby ./scripts/setup-ios-dev-scheme.rb');
+      if (isMac) {
+        await bundleReady;
+        await executeCommandAsync(mobileDirectory, 'bundle exec ruby ./scripts/setup-ios-dev-scheme.rb');
+      }
     })(),
     // Chain B: postinstall only touches node_modules — safe to run in parallel
-    ...(skipPostinstall ? [] : [executeCommandAsync(workspaceDirectory, `${pm.run} postinstall`)]),
+    ...(skipPostinstall || !JSON.parse(readFileSync(join(workspaceDirectory, 'package.json'), 'utf8')).scripts?.postinstall
+      ? []
+      : [executeCommandAsync(workspaceDirectory, `${pm.run} postinstall`)]),
   ]);
 
   const failed = results.filter((r) => r.status === 'rejected');
@@ -144,6 +152,7 @@ const installDeps = (workspaceDirectory, setupPm, pm, noLockfile, skipInstall) =
 };
 
 const copyTemplateFiles = (workspaceDirectory, nxVersion, { isFresh, skipConfigs }) => {
+  const modern = hasModernTemplate(nxVersion);
   copyFile(`${workspaceDirectory}/.gitignore`, '.ignorefile', 'shared');
   copyFile(`${workspaceDirectory}/.nvmrc`, '.nvmrc', 'shared');
   copyFile(`${workspaceDirectory}/.npmrc`, '.npmrc', 'shared');
@@ -152,7 +161,7 @@ const copyTemplateFiles = (workspaceDirectory, nxVersion, { isFresh, skipConfigs
   copyFile(`${workspaceDirectory}/run-android.sh`, 'run-android.sh', 'shared');
   copyFile(`${workspaceDirectory}/.ruby-version`, '.ruby-version', nxVersion, fallbackTemplateVersion);
   copyDir(`${workspaceDirectory}/apps/mobile/scripts`, 'apps/mobile/scripts', 'shared');
-  copyDir(`${workspaceDirectory}/patches`, 'patches', 'shared');
+  if (!modern) copyDir(`${workspaceDirectory}/patches`, 'patches', 'shared');
 
   if (!isFresh) {
     copyDir(`${workspaceDirectory}/.vscode`, '.vscode', 'shared');
@@ -161,7 +170,7 @@ const copyTemplateFiles = (workspaceDirectory, nxVersion, { isFresh, skipConfigs
       copyDir(`${workspaceDirectory}/.husky`, '.husky', 'shared');
       copyFile(`${workspaceDirectory}/.prettierrc`, '.prettierrc', nxVersion, fallbackTemplateVersion);
       copyFile(`${workspaceDirectory}/.prettierignore`, '.prettierignore', nxVersion, fallbackTemplateVersion);
-      copyFile(`${workspaceDirectory}/.eslintrc.json`, '.eslintrc.json', nxVersion, fallbackTemplateVersion);
+      if (!modern) copyFile(`${workspaceDirectory}/.eslintrc.json`, '.eslintrc.json', nxVersion, fallbackTemplateVersion);
     } else {
       console.log(styles.info('Skipping prettier, eslint, and husky configs (--skip-configs flag set)'));
     }
@@ -169,10 +178,29 @@ const copyTemplateFiles = (workspaceDirectory, nxVersion, { isFresh, skipConfigs
     removeDir(`${workspaceDirectory}/apps/mobile/src`);
     removeFile(`${workspaceDirectory}/apps/mobile/.vite.config.ts`);
     removeFile(`${workspaceDirectory}/apps/mobile/.babelrc.js`);
-    copyDir(`${workspaceDirectory}/apps`, 'apps', 'shared');
-    copyDir(`${workspaceDirectory}/apps`, 'apps', nxVersion, fallbackTemplateVersion);
+    if (modern) {
+      const source = join(getDirName(), '../templates/shared/apps/mobile');
+      cpSync(source, join(workspaceDirectory, 'apps/mobile'), {
+        recursive: true,
+        filter: (file) => {
+          const firstPart = relative(source, file).split(sep)[0];
+          return !['android', 'ios', 'package.json'].includes(firstPart);
+        },
+      });
+    } else {
+      copyDir(`${workspaceDirectory}/apps`, 'apps', 'shared');
+      copyDir(`${workspaceDirectory}/apps`, 'apps', nxVersion, fallbackTemplateVersion);
+    }
   }
 
+  if (modern) {
+    const source = join(getDirName(), '../templates', modernTemplateVersion, 'apps/mobile');
+    cpSync(source, join(workspaceDirectory, 'apps/mobile'), {
+      recursive: true,
+      filter: (file) => !isFresh || relative(source, file).split(sep)[0] !== 'src',
+    });
+    addModernTargets(workspaceDirectory);
+  }
   copyFile(
     `${workspaceDirectory}/apps/mobile/.gitignore`,
     'apps/mobile/.ignorefile',
@@ -271,7 +299,7 @@ program
     }).start();
 
     execSync(
-      `cd ${currentPwd} && npx create-nx-workspace@${nxVersion} --preset apps --workspaceType integrated --name ${workspace_name}  --package-manager=${packageManager} --interactive false --nxCloud skip`,
+      `cd ${currentPwd} && npx create-nx-workspace@${nxVersion} --preset apps --workspaceType integrated --name ${workspace_name}  --package-manager=${packageManager} --interactive false --nxCloud skip${hasModernTemplate(nxVersion) ? " --skipGitHubPush" : ""}`,
       {
         stdio: 'inherit',
       },
@@ -295,13 +323,13 @@ program
             'eslint-plugin-jsx-a11y': 'latest',
           };
     addDevDepsToPackageJson(workspaceDirectory, nxDevDeps);
-    addScriptsInRootPackageJson(workspaceDirectory);
+    addScriptsInRootPackageJson(workspaceDirectory, nxVersion);
 
     installDeps(workspaceDirectory, setupPm, pm, noLockfile, skipInstall);
 
     executeCommand(
       workspaceDirectory,
-      'npx nx g @nx/react-native:app apps/mobile --bundler vite --install false --skip-nx-cache',
+      `npx nx g @nx/react-native:app apps/mobile --bundler vite --install false --skip-nx-cache${hasModernTemplate(nxVersion) ? ' --useProjectJson --linter=eslint' : ''}`,
     );
 
     spinner2.succeed(styles.success('React Native dependencies installed successfully'));
@@ -403,13 +431,13 @@ program
     // Merge all deps into package.json before installing to avoid multiple install cycles
     const nxDevDepsForAdd = { [`@nx/react-native`]: nxVersion };
     addDevDepsToPackageJson(workspaceDirectory, nxDevDepsForAdd);
-    addScriptsInRootPackageJson(workspaceDirectory);
+    addScriptsInRootPackageJson(workspaceDirectory, nxVersion);
 
     installDeps(workspaceDirectory, setupPm, pm, noLockfile, skipInstall);
 
     executeCommand(
       workspaceDirectory,
-      'npx nx g @nx/react-native:app apps/mobile --bundler vite --install false --skip-nx-cache',
+      `npx nx g @nx/react-native:app apps/mobile --bundler vite --install false --skip-nx-cache${hasModernTemplate(nxVersion) ? ' --useProjectJson --linter=eslint' : ''}`,
     );
 
     spinner1.succeed(styles.success('React Native dependencies installed successfully'));

@@ -24,7 +24,7 @@ import { DefaultComponentProps } from '@/types/component.type';
 
 export type TextInputProps = DefaultComponentProps &
   RNTextInputProps & {
-    textInputRef?: React.RefObject<RNTextInput>;
+    textInputRef?: React.RefObject<React.ComponentRef<typeof RNTextInput> | null>;
     textStyle?: StyleProp<TextStyle>;
     showClearButton?: boolean;
     onClearButtonPress?: () => void;

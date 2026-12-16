@@ -1,8 +1,8 @@
 import React, { useRef } from 'react';
 import { TextInput } from 'react-native';
 
-export function useTextInputChangeFocus(): [React.RefObject<TextInput>, () => void] {
-  const ref = useRef<TextInput>(null) as React.RefObject<TextInput>;
+export function useTextInputChangeFocus(): [React.RefObject<React.ComponentRef<typeof TextInput> | null>, () => void] {
+  const ref = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   function changeFocus() {
     ref?.current?.focus();

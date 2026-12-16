@@ -4,6 +4,7 @@ import path from 'path';
 import ora from 'ora';
 import dependenciesJson from './dependencies.json';
 import devDependenciesJson from './devDependencies.json';
+import { applyModernDependencies, hasModernTemplate } from './modern.js';
 
 export function getDirName() {
   return __dirname;
@@ -78,7 +79,7 @@ export const addDevDepsToPackageJson = (rootDir, deps) => {
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
 };
 
-export const addScriptsInRootPackageJson = (rootDir) => {
+export const addScriptsInRootPackageJson = (rootDir, nxVersion) => {
   const scripts = {
     "postinstall": "patch-package",
     "doctor": "cd apps/mobile && npx @react-native-community/cli doctor",
@@ -107,6 +108,11 @@ export const addScriptsInRootPackageJson = (rootDir) => {
   const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
   packageJson.dependencies = { ...packageJson.dependencies, ...dependenciesJson.dependencies };
   packageJson.devDependencies = { ...packageJson.devDependencies, ...devDependenciesJson.devDependencies };
+  if (hasModernTemplate(nxVersion)) {
+    applyModernDependencies(packageJson, nxVersion);
+    delete scripts.postinstall; // The Metro 0.83 patch must never run against Metro 0.88.
+    scripts.prepare = 'husky';
+  }
   packageJson.scripts = { ...packageJson.scripts, ...scripts };
 
   fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));

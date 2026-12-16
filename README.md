@@ -5,7 +5,39 @@
 
 ## 📦 Introduction
 
-A comprehensive React Native mobile application starter kit built with Nx workspace. This package provides a carefully curated set of tools and libraries to streamline your mobile app development process with React Native 0.83.1 and the New Architecture.
+A comprehensive React Native mobile application starter kit built with Nx workspace. This package provides a carefully curated set of tools and libraries to streamline your mobile app development process with React Native 0.89.1 and the New Architecture.
+
+## Version tracks
+
+New workspaces default to Nx 24.1.1 and React Native 0.89.1. Nx 24's React Native
+generator still uses older native defaults; the starter overlays the 0.89.1
+native entry points and toolchain and uses Nx's inferred targets. The modern
+Android template uses SDK 37, Build Tools 37.0.0, NDK 28.2.13676358 and JDK 21.
+
+Older Nx versions still use the legacy starter via `--nx-version`. The modern
+and legacy tracks use separate dependency pins and templates; generating a new
+project does not migrate an existing app. The modern template does not apply the
+legacy Metro 0.83 patch. Nx 24.1.1 still declares an optional React Native
+peer range below 0.85, so the npm workspace includes a targeted override for
+`@nx/react-native` rather than disabling peer checks globally.
+
+To build a disposable Android debug APK from a checkout of this CLI:
+
+```sh
+npm ci
+npm run build
+CLI="$(pwd)/lib/index.cjs"
+cd "$(mktemp -d)"
+node "$CLI" create android-smoke com.example.androidsmoke --package-manager npm --setup-pm npm --bare
+cd android-smoke/apps/mobile
+cp .env.template .env
+cd android
+./gradlew :app:assembleDevDebug
+```
+
+`--bare` skips signing setup, renaming and asset/finalization steps. Run the
+non-bare flow separately when validating the final application ID, native
+assets and signing on a device.
 
 ## 🛠 Usage
 
@@ -26,7 +58,7 @@ npx nx-react-native-cli@latest create [workspace_name] [bundle_id]
 
 **Options:**
 - `--fresh` - Create without copying template files
-- `--nx-version <version>` - Specify Nx version (default: 22.7.12)
+- `--nx-version <version>` - Specify Nx version (default: 24.1.1)
 - `--package-manager <pm>` - Package manager to use: yarn or npm (default: yarn)
 - `--skip-install` - Skip package install
 - `--skip-configs` - Skip prettier, eslint, and husky configs
@@ -75,7 +107,7 @@ npx nx-react-native-cli@latest add MyApp com.company.myapp --package-manager npm
 
 ### Core Technologies
 - **Yarn**: Fast, reliable, and secure dependency management
-- **React Native 0.83.1**: Latest version with New Architecture support
+- **React Native 0.89.1**: Modern template default with React 19.3
 - **TypeScript**: Strongly typed JavaScript for better code quality
 - **Nx Workspace**: Powerful monorepo tooling for scalable development
 - **TailwindCSS via TWRNC**: Utility-first CSS framework for fast UI development

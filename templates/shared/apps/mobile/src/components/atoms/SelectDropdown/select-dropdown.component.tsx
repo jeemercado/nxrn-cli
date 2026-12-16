@@ -68,7 +68,7 @@ export function SelectDropdown(props: Props) {
   const { label, onSelect, options, placeholder = 'Select', selectedId, style } = props;
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [dropdownLayout, setDropdownLayout] = useState<DropdownLayout | null>(null);
-  const triggerRef = useRef<View>(null);
+  const triggerRef = useRef<React.ComponentRef<typeof View>>(null);
 
   const selectedOption = useMemo(
     () => options.find((option) => option.id === selectedId),
