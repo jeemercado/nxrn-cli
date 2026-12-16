@@ -22,7 +22,8 @@ import {
 } from './utils/index.js';
 
 const version = '3.0.11';
-const defaultNxVersion = '21.2.2';
+const defaultNxVersion = '22.7.12';
+const fallbackTemplateVersion = '21.2.2';
 
 const pmCommands = {
   npm: { install: 'npm install', run: 'npm run', noLockfile: '--no-package-lock' },
@@ -149,7 +150,7 @@ const copyTemplateFiles = (workspaceDirectory, nxVersion, { isFresh, skipConfigs
   copyFile(`${workspaceDirectory}/check-env.sh`, 'check-env.sh', 'shared');
   copyFile(`${workspaceDirectory}/clean-generated-outputs.sh`, 'clean-generated-outputs.sh', 'shared');
   copyFile(`${workspaceDirectory}/run-android.sh`, 'run-android.sh', 'shared');
-  copyFile(`${workspaceDirectory}/.ruby-version`, '.ruby-version', nxVersion, defaultNxVersion);
+  copyFile(`${workspaceDirectory}/.ruby-version`, '.ruby-version', nxVersion, fallbackTemplateVersion);
   copyDir(`${workspaceDirectory}/apps/mobile/scripts`, 'apps/mobile/scripts', 'shared');
   copyDir(`${workspaceDirectory}/patches`, 'patches', 'shared');
 
@@ -158,9 +159,9 @@ const copyTemplateFiles = (workspaceDirectory, nxVersion, { isFresh, skipConfigs
 
     if (!skipConfigs) {
       copyDir(`${workspaceDirectory}/.husky`, '.husky', 'shared');
-      copyFile(`${workspaceDirectory}/.prettierrc`, '.prettierrc', nxVersion, defaultNxVersion);
-      copyFile(`${workspaceDirectory}/.prettierignore`, '.prettierignore', nxVersion, defaultNxVersion);
-      copyFile(`${workspaceDirectory}/.eslintrc.json`, '.eslintrc.json', nxVersion, defaultNxVersion);
+      copyFile(`${workspaceDirectory}/.prettierrc`, '.prettierrc', nxVersion, fallbackTemplateVersion);
+      copyFile(`${workspaceDirectory}/.prettierignore`, '.prettierignore', nxVersion, fallbackTemplateVersion);
+      copyFile(`${workspaceDirectory}/.eslintrc.json`, '.eslintrc.json', nxVersion, fallbackTemplateVersion);
     } else {
       console.log(styles.info('Skipping prettier, eslint, and husky configs (--skip-configs flag set)'));
     }
@@ -169,14 +170,14 @@ const copyTemplateFiles = (workspaceDirectory, nxVersion, { isFresh, skipConfigs
     removeFile(`${workspaceDirectory}/apps/mobile/.vite.config.ts`);
     removeFile(`${workspaceDirectory}/apps/mobile/.babelrc.js`);
     copyDir(`${workspaceDirectory}/apps`, 'apps', 'shared');
-    copyDir(`${workspaceDirectory}/apps`, 'apps', nxVersion, defaultNxVersion);
+    copyDir(`${workspaceDirectory}/apps`, 'apps', nxVersion, fallbackTemplateVersion);
   }
 
   copyFile(
     `${workspaceDirectory}/apps/mobile/.gitignore`,
     'apps/mobile/.ignorefile',
     nxVersion,
-    defaultNxVersion,
+    fallbackTemplateVersion,
   );
 };
 
@@ -365,6 +366,8 @@ program
       const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf-8'));
 
       const nxWorkspaceVersion =
+        packageJson.devDependencies?.nx ||
+        packageJson.dependencies?.nx ||
         packageJson.dependencies?.['@nx/workspace'] ||
         packageJson.devDependencies?.['@nx/workspace'] ||
         packageJson.dependencies?.['@nrwl/workspace'] ||

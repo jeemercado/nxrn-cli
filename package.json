@@ -24,10 +24,10 @@
     "start": "./src/index.js",
     "build": "rm -rf lib && esbuild src/index.js --format=cjs --platform=node --bundle --outfile=lib/index.cjs --minify --analyze",
     "prepublishOnly": "npm run build",
-    "example": "rm -rf example && npm run relink && npx nx-react-native-cli create example com.jeemercado.example --nx-version 21.2.2",
-    "example:bare": "rm -rf example && npm run relink && npx nx-react-native-cli create example com.jeemercado.example --nx-version 21.2.2 --bare && cd example && npx nx-react-native-cli init example com.jeemercado.example",
-    "example:pnpm": "rm -rf example && npm run relink && npx nx-react-native-cli create example com.jeemercado.example --nx-version 21.2.2 --setup-pm pnpm --no-lockfile",
-    "example-fresh": "rm -rf example-fresh && npm run relink && npx nx-react-native-cli create example-fresh com.jeemercado.example --fresh --nx-version 21.2.2",
+    "example": "rm -rf example && npm run relink && npx nx-react-native-cli create example com.jeemercado.example",
+    "example:bare": "rm -rf example && npm run relink && npx nx-react-native-cli create example com.jeemercado.example --bare && cd example && npx nx-react-native-cli init example com.jeemercado.example",
+    "example:pnpm": "rm -rf example && npm run relink && npx nx-react-native-cli create example com.jeemercado.example --setup-pm pnpm --no-lockfile",
+    "example-fresh": "rm -rf example-fresh && npm run relink && npx nx-react-native-cli create example-fresh com.jeemercado.example --fresh",
     "generate-diff": "./generate-diff.sh",
     "compare-versions": "./compare-versions.sh",
     "show-diff": "npx diff2html -s side --sc --hc --cs light -i file -o preview -F diff.html -- diff.diff && open diff.html",
@@ -47,7 +47,7 @@
     "prettier": "3.3.3"
   },
   "devDependencies": {
-    "diff2html-cli": "5.2.15",
+    "diff2html-cli": "6.2.4",
     "esbuild": "0.28.1"
   }
 }
